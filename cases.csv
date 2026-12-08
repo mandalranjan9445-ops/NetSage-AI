@@ -1,0 +1,73 @@
+case_id,symptom,topology_note,show_outputs,expected_fault,osi_layer,concept_tag,severity
+NET-001,"PC1 cannot reach Server1 in VLAN 30, gets IP fine, gateway ping fails","Router-on-a-stick, Gi0/0.10 for VLAN10, Gi0/0.30 for VLAN30","GigabitEthernet0/0.10 is up, line protocol is up
+GigabitEthernet0/0.30 is administratively down, line protocol is down",subinterface shutdown,Layer 2/3,vlan,high
+NET-002,Two PCs on VLAN20 keep losing connectivity randomly,"Static IPs assigned by lab techs, no DHCP","192.168.20.15 - Duplicate IP address 192.168.20.15 detected on port Gi0/5
+192.168.20.15 - Duplicate IP address 192.168.20.15 detected on port Gi0/8",duplicate ip address,Layer 3,addressing,medium
+NET-003,PC3 can ping gateway but not any other subnet,PC3 configured manually,"IP Address: 192.168.30.10
+Subnet Mask: 255.255.255.128
+Default Gateway: 192.168.30.1 (mask 255.255.255.0)",subnet mask mismatch,Layer 3,addressing,medium
+NET-004,New PC on VLAN40 never receives an IP address,DHCP pool configured on router for VLAN10 and VLAN30 only,"show ip dhcp pool
+VLAN10-POOL
+VLAN30-POOL
+No pool bound to interface Gi0/0.40",missing dhcp pool for vlan,Layer 3,dhcp,high
+NET-005,PC5 gets 169.254.x.x address on VLAN50,"DHCP relay configured, VLAN50 gateway is Gi0/0.50","GigabitEthernet0/0.50 is up, line protocol is up
+ip helper-address command not found on interface",missing ip helper-address,Layer 3,dhcp,high
+NET-006,PC6 has valid IP but DHCP lease keeps expiring after 2 minutes,Router acting as DHCP server for VLAN60,"show ip dhcp pool VLAN60-POOL
+Lease: 0 days 0 hours 2 minutes",short dhcp lease time,Layer 3,dhcp,low
+NET-007,Users can reach servers by IP but not by name,Internal DNS server at 10.10.10.53,"nslookup server1.lab.local
+Server: UnKnown
+*** Request to UnKnown timed-out",dns server unreachable or misconfigured,Layer 7,dns,medium
+NET-008,Client resolves internal names but not internet domains,Router configured as DNS forwarder,"ip name-server 10.10.10.53
+no ip domain lookup",domain lookup disabled on router,Layer 7,dns,medium
+NET-009,Wrong website loads when typing the correct internal hostname,Static DNS entries on core switch,"ip host server1.lab.local 10.10.10.15
+ip host server1.lab.local 10.10.10.99",duplicate static dns host entry,Layer 7,dns,low
+NET-010,Branch router cannot reach HQ subnet 10.1.1.0/24,Static routing between Branch and HQ,"show ip route
+Gateway of last resort is not set
+C 192.168.1.0/24 is directly connected",missing static route to hq subnet,Layer 3,routing,high
+NET-011,OSPF neighbors not forming between R1 and R2,OSPF area 0 on both routers,"R1 Gi0/1 area 0 network 10.0.12.0 0.0.0.3
+R2 Gi0/1 area 1 network 10.0.12.0 0.0.0.3",ospf area mismatch,Layer 3,routing,high
+NET-012,Remote site loses connectivity when primary link fails,"Single static default route, no backup route configured","show ip route
+S* 0.0.0.0/0 [1/0] via 172.16.0.1
+no floating static route configured",no backup route configured,Layer 3,routing,medium
+NET-013,PC in VLAN30 can reach VLAN10 but not VLAN20 servers,Extended ACL applied on router subinterface,"access-list 110 deny ip 192.168.30.0 0.0.0.255 192.168.20.0 0.0.0.255
+access-list 110 permit ip any any",acl blocking vlan30 to vlan20 traffic,Layer 3/4,acl,medium
+NET-014,Telnet to router management interface fails from admin subnet,vty lines protected with access-class,"line vty 0 4
+access-class 15 in
+access-list 15 permit 192.168.99.0 0.0.0.255",admin subnet not in access-list 15,Layer 3/4,acl,medium
+NET-015,"All traffic from guest VLAN silently dropped, including DNS",ACL applied inbound on guest subinterface,"access-list 120 deny ip any any
+interface Gi0/0.70
+ip access-group 120 in",acl missing permit statements,Layer 3/4,acl,high
+NET-016,Internal hosts cannot browse the internet despite valid default route,NAT overload configured on edge router,"show ip nat translations
+(empty)
+ip nat inside source list 1 interface Gi0/1 overload command missing",nat overload not configured,Layer 3/4,nat,high
+NET-017,Only one internal host can access the internet at a time,Static NAT instead of PAT configured,"ip nat inside source static 192.168.1.10 203.0.113.5
+no overload keyword present",static nat instead of pat,Layer 3/4,nat,medium
+NET-018,Port forwarding to internal web server not working from outside,Static NAT rule for TCP port 80,"ip nat inside source static tcp 192.168.1.50 8080 203.0.113.10 80
+internal web server listening on port 80 not 8080",nat port mismatch,Layer 3/4,nat,medium
+NET-019,Laptop cannot see the corporate wireless SSID at all,"WLC configured with WPA2, SSID broadcast","show wlan summary
+WLAN CORP-WIFI - Status: Disabled",wlan disabled on controller,Layer 1/2,wireless,high
+NET-020,Wireless clients connect but get no IP address,WLC VLAN interface mapped incorrectly,"WLAN CORP-WIFI interface mapping: VLAN99
+VLAN99 has no DHCP pool defined",wlan mapped to wrong vlan,Layer 2/3,wireless,high
+NET-021,Guest wifi users can reach internal file server,Guest WLAN meant to be isolated via ACL,"WLAN GUEST-WIFI interface mapping: VLAN30 (internal)
+no acl applied to guest wlan",guest wlan not isolated,Layer 3,wireless-security,high
+NET-022,PC22 in VLAN10 cannot ping default gateway,Access port configured for VLAN10,"interface Fa0/5
+switchport access vlan 10
+switchport mode trunk",port set to trunk instead of access,Layer 2,vlan,medium
+NET-023,Trunk link between switches drops all VLAN30 traffic,802.1q trunk between SW1 and SW2,"SW1 Gi0/1 trunk allowed vlans: 1,10,20
+SW2 Gi0/1 trunk allowed vlans: 1,10,20,30",vlan30 not allowed on sw1 trunk,Layer 2,vlan,medium
+NET-024,New switch added to network causes intermittent full network outage,"Multiple switches connected in a loop, STP enabled","show spanning-tree summary
+Switch is not the root bridge
+Portfast enabled on uplink port",portfast enabled on trunk uplink,Layer 2,stp,high
+NET-025,PC25 can reach servers on same VLAN but not gateway,PC configured with wrong default gateway address,"IP Address: 192.168.25.20
+Default Gateway: 192.168.24.1",incorrect default gateway configured,Layer 3,addressing,medium
+NET-026,Router interface shows up/up but no traffic passes,Serial link between two routers,"interface Serial0/0/0
+encapsulation ppp
+other side encapsulation hdlc",encapsulation mismatch on serial link,Layer 2,wan,medium
+NET-027,PC27 intermittently loses network connection every few minutes,Same IP statically assigned on two lab PCs,ARP table shows two different MAC addresses for 192.168.27.50,duplicate ip address,Layer 3,addressing,medium
+NET-028,Site to site VPN tunnel fails to establish,IPsec tunnel between HQ and Branch router,"HQ crypto isakmp key cisco123 address 203.0.113.20
+Branch crypto isakmp key cisco456 address 203.0.113.10",mismatched pre-shared key,Layer 3,vpn,high
+NET-029,Remote users can browse internet but cannot reach HQ file share over VPN,Split tunnel ACL defined for VPN traffic,"access-list 101 permit ip 192.168.1.0 0.0.0.255 10.1.1.0 0.0.0.255
+access-list 101 does not match branch actual subnet 192.168.2.0",vpn interesting traffic acl misconfigured,Layer 3,vpn,medium
+NET-030,Voice VLAN phones fail to register with call manager,Access port configured with data and voice vlan,"interface Fa0/10
+switchport access vlan 10
+switchport voice vlan 50 command missing",voice vlan not configured on port,Layer 2,vlan,medium
